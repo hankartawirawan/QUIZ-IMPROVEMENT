@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcard Quiz Improvement Festival</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --paper: #fffaf2;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #d6c8af;
+      --accent: #0f766e;
+      --accent-2: #c2410c;
+      --accent-3: #1d4ed8;
+      --shadow: 0 20px 50px rgba(54, 43, 20, 0.12);
+      --radius: 26px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.14), transparent 28%),
+        radial-gradient(circle at top right, rgba(194, 65, 12, 0.14), transparent 25%),
+        linear-gradient(180deg, #fbf7f0 0%, var(--bg) 100%);
+    }
+
+    .shell {
+      width: min(1100px, calc(100% - 32px));
+      margin: 24px auto 40px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(255, 250, 242, 0.96), rgba(255, 245, 228, 0.92));
+      border: 1px solid rgba(214, 200, 175, 0.8);
+      box-shadow: var(--shadow);
+      border-radius: calc(var(--radius) + 4px);
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -40px -60px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(29, 78, 216, 0.16), transparent 65%);
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .toolbar,
+    .actions,
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .toolbar {
+      margin-top: 22px;
+      justify-content: space-between;
+    }
+
+    .stats {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .pill,
+    button,
+    select {
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 242, 0.9);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .pill {
+      padding: 9px 14px;
+    }
+
+    button,
+    select {
+      padding: 11px 16px;
+      cursor: pointer;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+
+    button:hover,
+    select:hover {
+      transform: translateY(-1px);
+      background: #fff;
+      border-color: #bca886;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    button.secondary {
+      background: var(--accent-2);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .deck {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 20px;
+    }
+
+    .card-panel,
+    .notes-panel {
+      background: rgba(255, 250, 242, 0.88);
+      border: 1px solid rgba(214, 200, 175, 0.8);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .card-panel {
+      padding: 22px;
+    }
+
+    .notes-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .flashcard {
+      min-height: 430px;
+      position: relative;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .flashcard-inner {
+      position: absolute;
+      inset: 0;
+      transition: transform 420ms cubic-bezier(.2, .8, .2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flashcard.revealed .flashcard-inner {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      border-radius: calc(var(--radius) - 6px);
+      padding: 26px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(150deg, rgba(255,255,255,0.72), transparent 32%),
+        repeating-linear-gradient(180deg, transparent 0 32px, rgba(214, 200, 175, 0.22) 32px 33px);
+      pointer-events: none;
+    }
+
+    .question-face {
+      background:
+        radial-gradient(circle at top right, rgba(15, 118, 110, 0.14), transparent 26%),
+        linear-gradient(180deg, #fffefb 0%, #fff8ec 100%);
+      border: 1px solid rgba(214, 200, 175, 0.9);
+    }
+
+    .answer-face {
+      transform: rotateY(180deg);
+      background:
+        radial-gradient(circle at top left, rgba(194, 65, 12, 0.12), transparent 26%),
+        linear-gradient(180deg, #fff9f0 0%, #fffef8 100%);
+      border: 1px solid rgba(214, 200, 175, 0.9);
+    }
+
+    .label {
+      position: relative;
+      z-index: 1;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(1.5rem, 2.4vw, 2.15rem);
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      max-width: 90%;
+    }
+
+    .answer {
+      font-size: clamp(1.1rem, 2vw, 1.45rem);
+      line-height: 1.55;
+      font-weight: 600;
+      max-width: 92%;
+    }
+
+    .tip {
+      position: relative;
+      z-index: 1;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .mini-list li {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(214, 200, 175, 0.75);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .mini-list strong {
+      color: var(--accent-3);
+    }
+
+    .all-cards {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .material-section {
+      margin-top: 24px;
+      padding: 22px;
+      border-radius: var(--radius);
+      background: rgba(255, 250, 242, 0.9);
+      border: 1px solid rgba(214, 200, 175, 0.8);
+      box-shadow: var(--shadow);
+    }
+
+    .material-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .material-card {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.75);
+      border: 1px solid rgba(214, 200, 175, 0.75);
+    }
+
+    .material-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .material-card p,
+    .material-card li {
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.6;
+    }
+
+    .material-card ul {
+      margin: 10px 0 0;
+      padding-left: 18px;
+    }
+
+    .tiny-card {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255, 250, 242, 0.9);
+      border: 1px solid rgba(214, 200, 175, 0.75);
+      box-shadow: 0 12px 28px rgba(54, 43, 20, 0.08);
+    }
+
+    .tiny-card h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+
+    .tiny-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .tiny-card .chip {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(29, 78, 216, 0.08);
+      color: var(--accent-3);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 920px) {
+      .deck {
+        grid-template-columns: 1fr;
+      }
+
+      .flashcard {
+        min-height: 360px;
+      }
+
+      .content,
+      .answer {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <h1>Flashcard Quiz Improvement Festival</h1>
+      <p class="subtitle">
+        Klik kartu untuk membalik jawaban. Gunakan filter kategori untuk fokus latihan, lalu pakai tombol acak kalau mau simulasi quiz cepat.
+      </p>
+
+      <div class="toolbar">
+        <div class="actions">
+          <select id="categoryFilter" aria-label="Filter kategori">
+            <option value="all">Semua kategori</option>
+          </select>
+          <button id="shuffleBtn" class="secondary" type="button">Acak kartu</button>
+          <button id="toggleBtn" class="primary" type="button">Tampilkan jawaban</button>
+        </div>
+
+        <div class="stats">
+          <span class="pill" id="progressText">Kartu 1 / 1</span>
+          <span class="pill" id="categoryText">Kategori: Semua</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="deck">
+      <div class="card-panel">
+        <div class="meta">
+          <span id="cardTag">Kategori</span>
+          <span>Shortcut: spasi = balik, panah kiri/kanan = pindah</span>
+        </div>
+
+        <article id="flashcard" class="flashcard" aria-live="polite">
+          <div class="flashcard-inner">
+            <section class="face question-face">
+              <div class="label">Pertanyaan</div>
+              <div class="content" id="questionText"></div>
+              <div class="tip">Klik kartu atau tekan spasi untuk melihat jawaban.</div>
+            </section>
+
+            <section class="face answer-face">
+              <div class="label">Jawaban</div>
+              <div class="content answer" id="answerText"></div>
+              <div class="tip">Tekan panah kanan untuk lanjut ke kartu berikutnya.</div>
+            </section>
+          </div>
+        </article>
+
+        <div class="toolbar" style="margin-top: 18px;">
+          <div class="actions">
+            <button id="prevBtn" type="button">Sebelumnya</button>
+            <button id="nextBtn" type="button">Berikutnya</button>
+          </div>
+          <div class="stats">
+            <span class="pill" id="visibleCount">0 kartu aktif</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="notes-panel">
+        <section>
+          <h2 class="section-title">Cara Pakai</h2>
+          <ul class="mini-list">
+            <li><strong>Mulai hafalan:</strong> baca pertanyaan, jawab dalam hati, lalu balik kartunya.</li>
+            <li><strong>Latihan cepat:</strong> pilih kategori seperti <strong>5R</strong>, <strong>QCC</strong>, atau <strong>SHE</strong>.</li>
+            <li><strong>Simulasi quiz:</strong> tekan <strong>Acak kartu</strong> lalu jawab tanpa melihat catatan.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="section-title">Hafalan Kunci</h2>
+          <ul class="mini-list">
+            <li><strong>5R:</strong> Ringkas, Rapi, Resik, Rawat, Rajin.</li>
+            <li><strong>8 Step:</strong> Tema, kondisi, target, sebab, rencana, pelaksanaan, evaluasi, standarisasi.</li>
+            <li><strong>4M1E:</strong> Man, Machine, Method, Material, Environment.</li>
+            <li><strong>5W2H:</strong> What, Why, How, When, Where, Who, How Much.</li>
+            <li><strong>Risk:</strong> Severity x Probability.</li>
+            <li><strong>TDNA:</strong> Integrity &amp; Ethics, Excellence, Compassion, Humility.</li>
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <section class="material-section">
+      <h2 class="section-title">Materi Triputra DNA</h2>
+      <p class="subtitle">
+        Ringkasan ini diambil dari <strong>Modul TDNA</strong>. Fokus utamanya adalah 4 nilai inti Triputra DNA beserta perilaku kunci yang paling mudah keluar saat quiz.
+      </p>
+
+      <div class="material-grid">
+        <article class="material-card">
+          <h3>Apa itu Triputra DNA?</h3>
+          <p>
+            DNA perusahaan adalah nilai inti, keyakinan, dan prinsip yang diwariskan founder kepada organisasi dan seluruh karyawannya agar menjadi pedoman perilaku sehari-hari.
+          </p>
+        </article>
+
+        <article class="material-card">
+          <h3>4 Nilai Inti</h3>
+          <ul>
+            <li><strong>Integrity &amp; Ethics</strong></li>
+            <li><strong>Excellence</strong></li>
+            <li><strong>Compassion</strong></li>
+            <li><strong>Humility</strong></li>
+          </ul>
+        </article>
+
+        <article class="material-card">
+          <h3>Integrity &amp; Ethics</h3>
+          <p>Menjalani hidup dengan transparan dan jujur.</p>
+          <ul>
+            <li>Melakukan yang dikatakan</li>
+            <li>Fokus pada masalah dan pemecahannya, bukan pada orang</li>
+            <li>Melakukan yang benar dan seharusnya, bukan hanya yang diinginkan</li>
+            <li>Bertindak berdasarkan fakta dan data</li>
+          </ul>
+        </article>
+
+        <article class="material-card">
+          <h3>Excellence</h3>
+          <p>Menghasilkan karya yang lebih dari yang diharapkan dalam situasi apa pun.</p>
+          <ul>
+            <li>Pantang menyerah dan bertindak untuk menang</li>
+            <li>Eksekusi yang disiplin</li>
+            <li>Perbaikan berkesinambungan</li>
+            <li>Inovasi</li>
+          </ul>
+        </article>
+
+        <article class="material-card">
+          <h3>Compassion</h3>
+          <p>Menempatkan kemanusiaan dan tujuan yang lebih mulia di atas kepentingan pribadi.</p>
+          <ul>
+            <li>Kepedulian kepada sesama dan lingkungan dengan tindakan nyata</li>
+            <li>Membangun generasi penerus yang lebih hebat</li>
+          </ul>
+        </article>
+
+        <article class="material-card">
+          <h3>Humility</h3>
+          <p>Kerendahan hati, membuka diri, dan terus memperbaiki diri.</p>
+          <ul>
+            <li>Mengalahkan ego diri untuk kepentingan lebih besar dan berpikiran terbuka</li>
+            <li>Bersyukur atas apa yang dimiliki dan tulus menghargai sesama</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="all-cards" id="allCards"></section>
+  </main>
+
+  <script>
+    const flashcards = [
+      { category: "5R", question: "Sebutkan 3G !", answer: "Genba, Genbutsu, dan Genjitsu" },
+      { category: "5R", question: "Apa kepanjangan 5R?", answer: "Ringkas, Rapi, Resik, Rawat, Rajin." },
+      { category: "5R", question: "Apa fokus Ringkas?", answer: "Memilah barang yang perlu dan tidak perlu." },
+      { category: "5R", question: "Apa fokus Rapi?", answer: "Menempatkan barang yang perlu di lokasi yang tepat." },
+      { category: "5R", question: "Apa fokus Resik?", answer: "Membersihkan area kerja sambil memeriksa kondisi." },
+      { category: "5R", question: "Apa tujuan Rawat?", answer: "Membuat standar dan menjaga konsistensi pelaksanaan 5R." },
+      { category: "5R", question: "Apa makna Rajin?", answer: "Menjadikan 5R sebagai budaya disiplin sehari-hari." },
+      { category: "5R", question: "Apa beda Ringkas dan Rapi?", answer: "Ringkas memilah, Rapi menata." },
+      { category: "5R", question: "Barang sering dipakai harian sebaiknya disimpan bagaimana?", answer: "Di tempat yang mudah dijangkau." },
+
+      { category: "SHE", question: "Apa kepanjangan SHE?", answer: "Safety, Health, Environment." },
+      { category: "SHE", question: "Apa tujuan utama SHE?", answer: "Meningkatkan keselamatan, kesehatan, dan perlindungan lingkungan menuju zero accidents." },
+      { category: "SHE", question: "Apa itu hazard?", answer: "Sumber, situasi, atau tindakan yang punya potensi mencederai atau merusak." },
+      { category: "SHE", question: "Apa itu risk?", answer: "Kombinasi kemungkinan kejadian berbahaya dan tingkat keparahan akibatnya." },
+      { category: "SHE", question: "Apa rumus dasar risk assessment?", answer: "Risk = Severity x Probability." },
+      { category: "SHE", question: "Apa itu HIRA?", answer: "Hazard Identification and Risk Assessment." },
+      { category: "SHE", question: "Sebutkan level risiko di materi.", answer: "LR, MR, HR, ER." },
+      { category: "SHE", question: "Sebutkan urutan hierarki pengendalian risiko.", answer: "Eliminasi, substitusi, rekayasa engineering, administrasi, APD." },
+      { category: "SHE", question: "Apa itu kondisi safe?", answer: "Kondisi saat bahaya dapat dikendalikan ke tingkat yang memadai." },
+      { category: "SHE", question: "Apa contoh bahaya fisik?", answer: "Kebisingan, getaran, debu, temperatur, radiasi, cuaca kerja, pencahayaan." },
+      { category: "SHE", question: "Apa contoh bahaya biologis?", answer: "Bakteri, jamur, virus, protozoa." },
+      { category: "SHE", question: "Apa arti Stop Six?", answer: "Enam kelompok potensi bahaya utama seperti terjepit, tertimpa, kendaraan, jatuh, listrik, dan api/panas." },
+
+      { category: "QCC", question: "Total Quality Management adalah?", answer: "Pendekatan Manajemen pada suatu organisasi , berfokus pada MUTU dan didasarkan atas partisipasi dari keseluruhan sumber daya manusia dan ditujukan pada kesuksesan jangka panjang melalui kepuasan pelanggan dan memberikan manfaat pada anggota organisasi sumber daya manusianya ) dan masyarakat." },      
+      { category: "QCC", question: "Kaizen terdiri dari 2 kata dan artinya apa?", answer: "Kai artinya berubah dan Zen artinya Good, Continous Improvement" },
+      { category: "QCC", question: "Sebutkan 8 Waste !", answer: "Overproduction, Extra Processing, Inventory, Motion, Transportation, Waiting, Defect, Non - Utilized Talent" },            
+      { category: "QCC", question: "Apa itu QCC?", answer: "Kelompok kecil 4-8 orang dari tempat kerja yang sama yang secara sukarela melakukan aktivitas pengendalian mutu berkesinambungan." },
+      { category: "QCC", question: "Berapa jumlah anggota tim QCC?", answer: "Umumnya 4 sampai 8 orang." },
+      { category: "QCC", question: "Apa manfaat QCC bagi karyawan?", answer: "Membangun kemampuan individu, komunikasi, dan latihan improvement." },
+      { category: "QCC", question: "Sebutkan 2 Peran Fasilitator", answer: "Memahami falsafah , visi , dan penerapan aktivitas QCC Membantu tim QCC mencari memilih topik improvement Memfasilitasi QCC Leader maupun QCC Member dalam memecahkan persoalan, Memberi dukungan pengetahuan teknis tools yang diperlukan Menjadi penghubung antara QCC Leader dengan Koordinator atau Steering Committee dan pihak manajemen, Menghadiri pertemuan yang diadakan Tim QCC, Mengembangkan kemampuan anggota Tim QCC" },
+      { category: "QCC", question: "Sebutkan 2 Peran Circle Leader", answer: "Memimpin rapat Tim QCC, Mengkoordinasi aktivitas Tim QCC Menjaga aturan main dalam Tim QCC, Melakukan konsultasi QCC dengan Fasilitator menjadi penghubung antara QCC Member dengan Fasilitator"},
+      { category: "QCC", question: "Sebutkan 2 Peran Notulen", answer: "Membuat ringkasan hasil pertemuan, Membagikan ringkasan hasil pertemuan kepada anggota, Menyimpan dokumen yang ada hubungannya dengan aktivitas QCC dengan rapih"},
+      { category: "QCC", question: "Sebutkan 2 Peran Member", answer: "Mengikuti rapat rapat yang diadakan oleh Tim QCC, Berpartisipasi dalam rapat, Mengidentifikasi menganalisa , dan mengatasi masalah yang berhubungan dengan pekerjaan dan mengimplementasikan solusinya"},
+      { category: "QCC", question: "Sebutkan Analisa Faktor Kondisi 4P (Direct Cause) ", answer: "Price, Product, Place, Promotion"},
+      { category: "QCC", question: "Sebutkan Analisa Faktor Kondisi 4M+1E", answer: "Man, Machine, Method, Material, Environment"},   
+      { category: "QCC", question: "Sebutkan SMART", answer: "Specific, Measurable, Achievable, Relevant, Time Bound"},  
+      { category: "QCC", question: "Ratio cost benefit ", answer: "Cost / Benefit X 100%"},  
+      { category: "QCC", question: "Bagaimana Struktur Organisasi QCC", answer: "Steering Commitee, Advisor, Fasilitator, Circle Leader, Theme Leader, Member dan Notulen." },
+      { category: "QCC", question: "Siapa yang memimpin rapat tim QCC?", answer: "Circle Leader." },
+      { category: "QCC", question: "Siapa yang membantu tim memilih topik dan metodologi?", answer: "Fasilitator." },
+      { category: "QCC", question: "Apa tugas notulen?", answer: "Mencatat, merangkum, dan menyimpan dokumen aktivitas QCC." },
+      { category: "QCC", question: "Apa itu problem consciousness?", answer: "Kemampuan menangkap adanya masalah dengan mengenali ketidaknormalan." },
+      { category: "QCC", question: "Apa arti Muda?", answer: "Pemborosan atau aktivitas yang tidak memberi nilai tambah." },
+      { category: "QCC", question: "Apa arti Mura?", answer: "Ketidakseimbangan atau ketidakmerataan." },
+      { category: "QCC", question: "Apa arti Muri?", answer: "Pembebanan berlebihan pada manusia, mesin, atau fasilitas." },
+      { category: "QCC", question: "Tahap pertama dalam proses QCC adalah?", answer: "Menentukan Tema" },
+      { category: "QCC", question: "Tahap kedua dalam proses QCC adalah?", answer: "Analisa Kondisi yang ada." },
+      { category: "QCC", question: "Tahap Ketiga dalam proses QCC adalah?", answer: "Menentukan Target" },
+      { category: "QCC", question: "Tahap keempat dalam proses QCC adalah?", answer: "Analisa Sebab Akibat" },
+      { category: "QCC", question: "Tahap kelima dalam proses QCC adalah?", answer: "Rencana Penanggulangan" },  
+      { category: "QCC", question: "Tahap keenam dalam proses QCC adalah?", answer: "Pelaksanaan Penanggulangan" },  
+      { category: "QCC", question: "Tahap ketujuh dalam proses QCC adalah?", answer: "Evaluasi Hasil" },  
+      { category: "QCC", question: "Tahap kedelapan dalam proses QCC adalah?", answer: "Standardisasi dan Rencana berikutnya" },  
+
+      { category: "Tools", question: "DELTA digunakan untuk konteks apa?", answer: "Suggestion System atau improvement individu." },
+      { category: "Tools", question: "Apa inti langkah pertama DELTA?", answer: "Kenali masalah dan pahami gap antara kondisi sekarang dan kondisi ideal." },
+      { category: "Tools", question: "Objek improvement dalam DELTA apa saja?", answer: "People, process, product." },
+      { category: "Tools", question: "Sebelum menentukan solusi di DELTA, apa yang harus jelas?", answer: "Data fakta masalah, dampak, penyebab, dan target." },
+      { category: "Tools", question: "Tools yang digunakan untuk mengorganisir data, memahami, atau mengkomunikasikan isinya kepada orang lain?", answer: "Grafik." },
+      { category: "Tools", question: "Tools yang digunakan untuk mencatat data yang diperoleh melalui pengukuran dan observasi?", answer: "Check Sheet"},
+      { category: "Tools", question: "Tools yang digunakan untuk memeriksa kegagalan atau defect yang harus dikoreksi?", answer: "Pareto Diagram"},
+      { category: "Tools", question: "Tools yang digunakan untuk mengklarifikasi penyebab apa menimbulkan hasil apa?", answer: "Fish Bone Diagram"},
+      { category: "Tools", question: "Tools yang biasa disebut Fish Bone Diagram / Ishikawa Diagram ditemukan oleh dan tahun berapa?", answer: "Kaoru Ishikawa, 1968"},
+      { category: "Tools", question: "Tools yang dgunakan untuk menemukan hubungan antara titik titik data berpasangan disebut?", answer: "Scatter Diagram"},
+      { category: "Tools", question: "Tools yang dgunakan untuk memperoleh informasi tentang distribusi atau penyebaran grup data disebut?", answer: "Histogram"},
+      { category: "Tools", question: "Tools yang dgunakan untuk memeriksa proses operational dengan melihat kondisi stabil / ada abnormality disebut?", answer: "Control Chart"},
+      { category: "Tools", question: "7 Tools yang dapat digunakan jika data bersifat Quantitative?", answer: "Pareto Chart, Grafik, Histogram, Fish Bone Diagram, Scatter Diagram, Check Sheet, dan Control Chart"}, 
+      { category: "Tools", question: "Apa singkatan dari JUSE ?", answer: "Union of Japanese Scientist and Engineers"},
+      { category: "Tools", question: "7 Tools yang dapat digunakan jika data bersifat Quantitative?", answer: "Affinity Diagram, Process Diagram Program Chart, Interelationship Diagram, Tree Diagram, Matrix Diagram, Prioritization Matrix, Activity Network Diagram"}, 
+      { category: "Tools", question: "7 Tools yang dapat digunakan jika data bersifat Quantitative?", answer: "Affinity Diagram, Process Diagram Program Chart, Interelationship Diagram, Tree Diagram, Matrix Diagram, Prioritization Matrix, Activity Network Diagram"}, 
+      { category: "Tools", question: "Siapa yang menemukan Affinity Diagram & Tahunnya", answer: "Kawakita Jiro, 1960"},    
+      { category: "Tools", question: "Tools yang digunakan untuk mengetahui Driver(Sumber Masalah) dan Outcome disebut", answer: "Interrelationship Diagram"},             
+      { category: "Tools", question: "Tools yang digunakan untuk memecahkan satu masalah kompleks menjadi bagian lebih kecil dan detail ?", answer: "Tree Diagram"},             
+      { category: "Tools", question: "Tools yang digunakan untuk menunjukan ada tidaknya hubungan, berapa kuat hubungan, arah hubungan disebut ?", answer: "Matrix Diagram"},             
+      { category: "Tools", question: "Bagaimana Hubungan C Matrix dan Berapa Grup", answer: "Semuanya secara bersamaan 3-D, 3 Grup"},
+      { category: "Tools", question: "Bagaimana Hubungan Y Matrix dan Berapa Grup", answer: "A <-> B <-> C <-> A, 3 Grup"},          
+      { category: "Tools", question: "Bagaimana Hubungan T Matrix dan Berapa Grup", answer: "B <-> A <-> C  tapi tidak  B <-> C, 3 Grup"},  
+      { category: "Tools", question: "Bagaimana Hubungan L Matrix dan Berapa Grup", answer: "A <-> B atau A <-> A, 2 Grup"},  
+      { category: "Tools", question: "Bagaimana Hubungan X Matrix dan Berapa Grup", answer: "A <-> B <-> C <-> D <-> A tapi tidak B <-> D dan A <-> C , 4 Grup"},
+      { category: "Tools", question: "Bagaimana Hubungan Roof Matrix dan Berapa Grup", answer: "A <-> A ketika A <-> B dalam L atau T , 1 Grup"},        
+      { category: "Tools", question: "Apa itu Prioritization Matirx", answer: "Tools yang digunakan untuk membobotkan sifat kualitas lalu dihitung kembali terhadap pendekatan kuantitatif"},           
+      { category: "Tools", question: "Simbol Kotak Pada PDPC?", answer: "Rencana Tindakan"},       
+      { category: "Tools", question: "Bentuk Masalah Potential ?", answer: "Oval Kotak"},       
+      { category: "Tools", question: "Simbol Awan Pada PDPC?", answer: "Potential Countermeasure"},
+      { category: "Tools", question: "Simbol bulat Pada PDPC?", answer: "layak / praktis"},        
+      { category: "Tools", question: "Simbol silang Pada PDPC?", answer: "sulit / tidak praktis"},
+      { category: "Tools", question: "Sebutkan semua level di PDPC", answer: "Level 1  Sasaran Tujuan, Level 2 Kegiatan Utama, Level 3 Tugas Tugas, Level 4 Potensial Masalah , Level 5 Countermeasure, Evaluasi"},
+      { category: "Tools", question: "Tools yang digunakan untuk menjadwalkan atau merencanakan proyek disebut?", answer: "Activity Network Diagram"},    
+      { category: "Tools", question: "Apa saja 8 step QCC atau DELTA?", answer: "Menentukan tema, analisa kondisi yang ada, menentukan target, analisa sebab akibat, merencanakan penanggulangan, melaksanakan penanggulangan, evaluasi hasil, standarisasi dan tindak lanjut." },
+      { category: "Tools", question: "Apa fungsi 4M1E?", answer: "Menganalisa faktor penyebab masalah." },
+      { category: "Tools", question: "Apa isi 4M1E?", answer: "Man, Machine, Method, Material, Environment." },
+      { category: "Tools", question: "Apa fungsi 5W2H?", answer: "Menyusun rencana tindakan penanggulangan secara rinci." },
+      { category: "Tools", question: "Apa isi 5W2H?", answer: "What, Why, How, When, Where, Who, How Much." },
+      { category: "Tools", question: "Apa fungsi SMART?", answer: "Menetapkan target yang jelas dan terukur." },
+      { category: "Tools", question: "Apa isi SMART?", answer: "Specific, Measurable, Achievable, Reasonable, Timebound." },
+      { category: "Tools", question: "Apa beda 5 Why dan Fishbone?", answer: "5 Why menggali satu rantai penyebab secara mendalam, Fishbone memetakan banyak kemungkinan penyebab." },
+      { category: "Tools", question: "Apa arti QCDSMPE?", answer: "Quality, Cost, Delivery, Safety, Moral, Productivity, Environment." },
+      { category: "Tools", question: "Kenapa standarisasi penting setelah improvement?", answer: "Agar hasil perbaikan konsisten dan tidak kembali ke kondisi lama." },
+
+      { category: "TDNA", question: "Apa yang dimaksud dengan DNA perusahaan dalam Modul TDNA?", answer: "Nilai inti, keyakinan, dan prinsip yang diwariskan founder kepada organisasi dan seluruh karyawan." },
+      { category: "TDNA", question: "Sebutkan 4 nilai inti Triputra DNA.", answer: "Integrity & Ethics, Excellence, Compassion, Humility." },
+      { category: "TDNA", question: "Apa arti Integrity & Ethics?", answer: "Menjalani hidup dengan transparan dan jujur." },
+      { category: "TDNA", question: "Apa perilaku kunci Integrity & Ethics?", answer: "Melakukan yang dikatakan, fokus pada masalah bukan orang, melakukan yang benar, dan bertindak berdasarkan fakta dan data." },
+      { category: "TDNA", question: "Apa arti Excellence?", answer: "Menghasilkan karya yang lebih dari yang diharapkan dalam situasi apa pun." },
+      { category: "TDNA", question: "Apa perilaku kunci Excellence?", answer: "Pantang menyerah, bertindak untuk menang, eksekusi disiplin, continuous improvement, dan inovasi." },
+      { category: "TDNA", question: "Apa arti Compassion?", answer: "Menempatkan kemanusiaan dan tujuan yang lebih mulia di atas kepentingan pribadi." },
+      { category: "TDNA", question: "Apa perilaku kunci Compassion?", answer: "Peduli kepada sesama dan lingkungan dengan tindakan nyata serta membangun generasi penerus yang lebih hebat." },
+      { category: "TDNA", question: "Apa arti Humility?", answer: "Kerendahan hati, membuka diri, dan terus memperbaiki diri." },
+      { category: "TDNA", question: "Apa perilaku kunci Humility?", answer: "Mengalahkan ego diri untuk kepentingan yang lebih besar, berpikiran terbuka, bersyukur, dan tulus menghargai sesama." },
+
+      { category: "Daya", question: "Kapan Ulang Tahun Pak Krisgianto Lilikwargawidjadja", answer: "15 Desember 1963" },
+      { category: "Daya", question: "Apa tema HUT Daya 54", answer: "Sailing into Greatness, Rabu 15 April 2026" },
+      { category: "Daya", question: "Apakah Benar Daya pertama kali dibentuk dengan nama PD Matras di tahun 1972?", answer: "Salah, 1970 " },
+      { category: "Daya", question: "Pada tahun 1982 apa yang terjadi di Daya?", answer: "Perubahan menjadi PT. Daya Adira Mustika " },
+      { category: "Daya", question: "Pada tahun 1998  apa yang terjadi di Daya?", answer: "Triputra Investindo Arya terbentuk menjadi Holding PT. Daya Adira Mustika " },
+      { category: "Daya", question: "Pada tahun 1970  apa yang terjadi di Daya?", answer: "Daya baru terbentuk dengan nama PD Matras" },
+      { category: "Daya", question: "Pada tahun 1972  apa yang terjadi di Daya?", answer: "Daya Berganti dengan nama PD Daya" },
+      { category: "Daya", question: "Pada tahun 2002  apa yang terjadi di Daya?", answer: "Adira Motor terbentuk yang sekarang menjadi nama Daya Motor" },
+      { category: "Daya", question: "Pada tahun 2011  apa yang terjadi di Daya?", answer: "Daya Adira -> Adicipta Daya Group terbentuk dengan subco tambahan DAS, NY dan DAMED" },
+      { category: "Daya", question: "Pada tahun 2012  apa yang terjadi di Daya?", answer: "tambahan subco tambahan DAWI, ABJ" },
+      { category: "Daya", question: "Pada tahun 2014  apa yang terjadi di Daya?", answer: "tambahan subco tambahan TCS" },
+      { category: "Daya", question: "Pada tahun 2016  apa yang terjadi di Daya?", answer: "Perubahan PT. Daya Adicipta Mustika menjadi PT. Daya Adicipta Motora" },      
+      { category: "Daya", question: "Pada tahun 2024  apa yang terjadi di Daya?", answer: "tambahan subco tambahan PBL" },
+      { category: "Daya", question: "Apa Visi Daya Group", answer: "Menjadi Perusahaan Pengelolaan terbaik di Indonesia dengan mengembangkan dan menerapkan parktik terbaik bagi setiap anak perusahaan daya group" },
+      { category: "Daya", question: "Apa Misi Daya Group", answer: "Memberikan kesempatan yang sama bagi setiap orang untuk tumbuh di dalam Daya Group" },
+      { category: "Daya", question: "Apa Visi Daya Adicipta Motora", answer: "Menjadi Main Dealer sepeda motor Honda Terbaik di Indonesia" },
+      { category: "Daya", question: "Apa Visi Daya Adicipta Motora", answer: "menjadikan konsumen Honda kawan seumur hidup" },
+      { category: "Daya", question: "Dimana saja Depo di DAM?", answer: "Cirebon, Cimahi, dan Karawang" },
+      { category: "Daya", question: "Dimana saja Depo di DAW?", answer: "Maumbi Manado dan Ternate" },  
+      { category: "Daya", question: "Berapa jumlah retail di DM", answer: "90 Dealer dan 132 AHASS" },  
+      { category: "Daya", question: "Dimana 2 dealer VSP Daya Sandika berada", answer: "Cakung dan Bekasi" },
+      { category: "Daya", question: "Dimana Klinik Daya medika", answer: "Kedoya Jakarta Barat" },  
+      { category: "Daya", question: "Dimana 2 dealer Daya Wihaya berada", answer: "Puri Kembangan - Jakbar dan Medan Sumatera Utara" },                 
+      { category: "Daya", question: "Dimana 2 lokasi penyediaan real estate ABJ", answer: "Balaraja - Tangeranga, Tanah Abang Jakarta Pusat" },
+    ];
+
+    const state = {
+      source: [...flashcards],
+      filtered: [...flashcards],
+      currentIndex: 0,
+      revealed: false
+    };
+
+    const categoryFilter = document.getElementById("categoryFilter");
+    const questionText = document.getElementById("questionText");
+    const answerText = document.getElementById("answerText");
+    const progressText = document.getElementById("progressText");
+    const categoryText = document.getElementById("categoryText");
+    const cardTag = document.getElementById("cardTag");
+    const flashcardEl = document.getElementById("flashcard");
+    const visibleCount = document.getElementById("visibleCount");
+    const allCards = document.getElementById("allCards");
+
+    function uniqueCategories() {
+      return [...new Set(flashcards.map(card => card.category))];
+    }
+
+    function populateCategories() {
+      uniqueCategories().forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categoryFilter.appendChild(option);
+      });
+    }
+
+    function renderList() {
+      allCards.innerHTML = "";
+      state.filtered.forEach((card, index) => {
+        const item = document.createElement("article");
+        item.className = "tiny-card";
+        item.innerHTML = `
+          <span class="chip">${card.category}</span>
+          <h3>${index + 1}. ${card.question}</h3>
+          <p>${card.answer}</p>
+        `;
+        item.addEventListener("click", () => {
+          state.currentIndex = index;
+          state.revealed = false;
+          renderCard();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        allCards.appendChild(item);
+      });
+    }
+
+    function renderCard() {
+      const total = state.filtered.length;
+      const current = state.filtered[state.currentIndex];
+
+      if (!current) {
+        questionText.textContent = "Tidak ada kartu pada kategori ini.";
+        answerText.textContent = "Pilih kategori lain untuk melanjutkan.";
+        progressText.textContent = "Kartu 0 / 0";
+        categoryText.textContent = "Kategori: Kosong";
+        cardTag.textContent = "Tidak ada data";
+        visibleCount.textContent = "0 kartu aktif";
+        flashcardEl.classList.remove("revealed");
+        return;
+      }
+
+      questionText.textContent = current.question;
+      answerText.textContent = current.answer;
+      progressText.textContent = `Kartu ${state.currentIndex + 1} / ${total}`;
+      categoryText.textContent = `Kategori: ${current.category}`;
+      cardTag.textContent = current.category;
+      visibleCount.textContent = `${total} kartu aktif`;
+      flashcardEl.classList.toggle("revealed", state.revealed);
+      document.getElementById("toggleBtn").textContent = state.revealed ? "Sembunyikan jawaban" : "Tampilkan jawaban";
+    }
+
+    function applyFilter() {
+      const category = categoryFilter.value;
+      state.filtered = category === "all"
+        ? [...state.source]
+        : state.source.filter(card => card.category === category);
+      state.currentIndex = 0;
+      state.revealed = false;
+      renderCard();
+      renderList();
+    }
+
+    function move(step) {
+      if (!state.filtered.length) return;
+      state.currentIndex = (state.currentIndex + step + state.filtered.length) % state.filtered.length;
+      state.revealed = false;
+      renderCard();
+    }
+
+    function shuffleCards() {
+      for (let i = state.filtered.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.filtered[i], state.filtered[j]] = [state.filtered[j], state.filtered[i]];
+      }
+      state.currentIndex = 0;
+      state.revealed = false;
+      renderCard();
+      renderList();
+    }
+
+    function toggleCard() {
+      state.revealed = !state.revealed;
+      renderCard();
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => move(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => move(1));
+    document.getElementById("shuffleBtn").addEventListener("click", shuffleCards);
+    document.getElementById("toggleBtn").addEventListener("click", toggleCard);
+    flashcardEl.addEventListener("click", toggleCard);
+    categoryFilter.addEventListener("change", applyFilter);
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === " ") {
+        event.preventDefault();
+        toggleCard();
+      }
+      if (event.key === "ArrowRight") move(1);
+      if (event.key === "ArrowLeft") move(-1);
+    });
+
+    populateCategories();
+    applyFilter();
+  </script>
+</body>
+</html>
